@@ -9,9 +9,16 @@ type gcpConfig struct {
 	Credentials               *string  `hcl:"credentials"`
 	ImpersonateAccessToken    *string  `hcl:"impersonate_access_token"`
 	ImpersonateServiceAccount *string  `hcl:"impersonate_service_account"`
-  	QuotaProject              *string  `hcl:"quota_project,optional"`
+	QuotaProject              *string  `hcl:"quota_project,optional"`
 	IgnoreErrorMessages       []string `hcl:"ignore_error_messages,optional"`
 	IgnoreErrorCodes          []string `hcl:"ignore_error_codes,optional"`
+
+	// IncludeStandardImageProjects controls whether gcp_compute_image fans out to Google's
+	// public/standard image projects (debian-cloud, ubuntu-os-cloud, windows-cloud, ...).
+	// Upstream default behavior includes them (~15k public images). Set to false to list only
+	// the connection's own project (+ any source_project qual) — far faster and the right scope
+	// for asset inventory, where public images are noise. Defaults to true (upstream) when unset.
+	IncludeStandardImageProjects *bool `hcl:"include_standard_image_projects,optional"`
 }
 
 func ConfigInstance() interface{} {
@@ -30,5 +37,3 @@ func GetConfig(connection *plugin.Connection) gcpConfig {
 	config, _ := raw.(gcpConfig)
 	return config
 }
-
-

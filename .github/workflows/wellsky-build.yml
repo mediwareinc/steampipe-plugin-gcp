@@ -1,0 +1,53 @@
+# WellSky fork build — compiles the GCP plugin binary on the core-svcs dev full runner pool
+# so we can ship our fixes (gcp_project self_link; gcp_compute_image standard-image opt-out)
+# without waiting on the upstream release cadence.
+#
+# Push/PR to `wellsky` -> build + upload the .plugin binary as an artifact.
+# Tag `wellsky-v*`     -> also attach the binary (tar.gz) to a GitHub release.
+name: wellsky-build
+
+on:
+  push:
+    branches: [wellsky]
+    tags: ["wellsky-v*"]
+  pull_request:
+    branches: [wellsky]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: cr-core-svcs-full-dev
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build plugin binary
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          # Match the Makefile's build (netgo), output the .plugin binary.
+          go build -o dist/steampipe-plugin-gcp.plugin -tags netgo *.go
+          ( cd dist && tar -czf steampipe-plugin-gcp.linux_amd64.tar.gz steampipe-plugin-gcp.plugin )
+          ls -la dist
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: steampipe-plugin-gcp
+          path: dist/steampipe-plugin-gcp.linux_amd64.tar.gz
+          retention-days: 30
+
+      - name: Attach to release (on wellsky-v* tag)
+        if: startsWith(github.ref, 'refs/tags/wellsky-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/steampipe-plugin-gcp.linux_amd64.tar.gz

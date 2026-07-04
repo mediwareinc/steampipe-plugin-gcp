@@ -232,7 +232,11 @@ func getProjectBillingInfo(ctx context.Context, d *plugin.QueryData, h *plugin.H
 
 func projectSelfLink(_ context.Context, d *transform.TransformData) (interface{}, error) {
 	data := d.HydrateItem.(*cloudresourcemanager.Project)
-	selfLink := "https://cloudresourcemanager.googleapis.com/v1/projects/" + data.Name
+	// Build the self link from ProjectId, NOT Name. `Name` is the project's mutable
+	// display name (arbitrary text — may contain spaces and is not unique across projects),
+	// which produces invalid, non-unique self links like ".../projects/Untitled project".
+	// ProjectId is the stable, unique, URL-safe project identifier.
+	selfLink := "https://cloudresourcemanager.googleapis.com/v1/projects/" + data.ProjectId
 
 	return selfLink, nil
 }

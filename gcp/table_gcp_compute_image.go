@@ -274,6 +274,19 @@ func listComputeImageProjects(ctx context.Context, d *plugin.QueryData, h *plugi
 		return nil, nil
 	}
 
+	// WellSky fork: allow skipping Google's public/standard image projects. Listing them
+	// pulls ~15k public images and dominates query time; for asset inventory we only want the
+	// connection's own custom images. Controlled by include_standard_image_projects
+	// (defaults to true = upstream behavior).
+	includeStandard := true
+	if cfg := GetConfig(d.Connection); cfg.IncludeStandardImageProjects != nil {
+		includeStandard = *cfg.IncludeStandardImageProjects
+	}
+	if !includeStandard {
+		d.StreamListItem(ctx, project)
+		return nil, nil
+	}
+
 	// List of projects in which standard images resides
 	projectList := []string{
 		"centos-cloud",
